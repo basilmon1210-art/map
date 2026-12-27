@@ -93,10 +93,15 @@ function EmbedMapOverlays({
 
   // Notify parent once the underlying Google Map instance is ready.
   useEffect(() => {
-    if (map && !readyEmittedRef.current) {
+    if (!map || readyEmittedRef.current) return;
+    const ready = () => {
       readyEmittedRef.current = true;
       onReadyRef.current();
-    }
+    };
+    if (!restaurantOverlay) return ready();
+    // Construction can succeed even when Google subsequently rejects authorization.
+    const listener = google.maps.event.addListenerOnce(map, 'tilesloaded', ready);
+    return () => listener.remove();
   }, [map]);
 
   // Apply explicit SET_CENTER / SET_ZOOM commands without recreating the map.
@@ -880,12 +885,13 @@ export function EmbeddedRestaurantMap({
 
   // Catch Tier-1 auth/quota signals once and notify parent so it can fall back to OSM.
   useEffect(() => {
-    const handleQuota = () => {
+    const handleQuota = (event: Event) => {
+      const billing = event.type === 'gmp-billing-disabled';
       if (quotaReportedRef.current) return;
       quotaReportedRef.current = true;
       const err: TerminalErrorState = {
         eventType: 'AUTH_ERROR',
-        code: 'QUOTA_EXCEEDED',
+        code: billing ? 'BILLING_DISABLED' : 'QUOTA_EXCEEDED',
         message: 'Google Maps quota or authentication limit reached.',
       };
       setTerminalError(err);
@@ -897,7 +903,11 @@ export function EmbeddedRestaurantMap({
     };
 
     window.addEventListener('gmp-quota-exceeded', handleQuota);
-    return () => window.removeEventListener('gmp-quota-exceeded', handleQuota);
+    window.addEventListener('gmp-billing-disabled', handleQuota);
+    return () => {
+      window.removeEventListener('gmp-billing-disabled', handleQuota);
+      window.removeEventListener('gmp-quota-exceeded', handleQuota);
+    };
   }, [emitEvent]);
 
   // Missing API key guard (zero retries).
