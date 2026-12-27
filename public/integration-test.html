@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Al Arabia Mandhi — Map Integration Test</title>
+    <style>
+      :root {
+        --bg: #f6f8f7;
+        --surface: #ffffff;
+        --border: #e2e8e5;
+        --ink: #14211d;
+        --muted: #52635d;
+        --accent: #0f5c4d;
+        --accent-hover: #0b463b;
+        --warn: #b45309;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+      header h1 {
+        font-size: 15px;
+        margin: 0;
+      }
+      .status {
+        font-size: 12px;
+        color: var(--muted);
+        font-family: ui-monospace, SFMono-Regular, monospace;
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 360px 1fr;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+          grid-template-rows: 52vh 1fr;
+        }
+        aside { order: 2; border-right: none; border-top: 1px solid var(--border); }
+        .map-wrap { order: 1; }
+      }
+      aside {
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        overflow-y: auto;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .group {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 12px;
+      }
+      .group h2 {
+        font-size: 12px;
+        margin: 0 0 8px 0;
+        color: var(--muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      button {
+        padding: 8px 10px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      button:hover { background: var(--bg); }
+      button.primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      button.primary:hover { background: var(--accent-hover); }
+      .log {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 11px;
+        background: #f6f8f7;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px;
+        max-height: 220px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .map-wrap {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-height: 300px;
+      }
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+      .fallback-banner {
+        display: none;
+        position: absolute;
+        inset: 12px 12px auto 12px;
+        background: #fffbeb;
+        border: 1px solid #fcd34d;
+        color: #78350f;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 12px;
+      }
+      .fallback-banner.visible { display: block; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Al Arabia Mandhi — Embedded Map Test Console</h1>
+      <span id="status" class="status">Waiting for MAP_READY…</span>
+    </header>
+    <main>
+      <aside>
+        <div class="group">
+          <h2>Setup &amp; Markers</h2>
+          <div class="grid">
+            <button id="btn-restaurant" class="primary" type="button">SET_RESTAURANT</button>
+            <button id="btn-customer" type="button">SET_CUSTOMER</button>
+            <button id="btn-rider-1" type="button">UPDATE_RIDER #1</button>
+            <button id="btn-rider-2" type="button">UPDATE_RIDER #2</button>
+            <button id="btn-rider-move" type="button">Move Rider #1</button>
+            <button id="btn-remove-r2" type="button">REMOVE_RIDER #2</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Route, Radius &amp; Picker</h2>
+          <div class="grid">
+            <button id="btn-route" class="primary" type="button">DRAW_ROUTE</button>
+            <button id="btn-clear-route" type="button">CLEAR_ROUTE</button>
+            <button id="btn-radius" type="button">SET_RADIUS (5 km)</button>
+            <button id="btn-radius-off" type="button">Clear Radius</button>
+            <button id="btn-picker-on" type="button">Picker ON</button>
+            <button id="btn-picker-off" type="button">Picker OFF</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Camera Controls</h2>
+          <div class="grid">
+            <button id="btn-center" type="button">SET_CENTER</button>
+            <button id="btn-zoom" type="button">SET_ZOOM (14)</button>
+            <button id="btn-fit" type="button">FIT_BOUNDS</button>
+            <button id="btn-invalid" type="button">Test Bad Payload</button>
+          </div>
+        </div>
+
+        <div class="group" style="border-bottom: 0">
+          <h2>Event Log</h2>
+          <div id="event-log" class="log"></div>
+        </div>
+      </aside>
+
+      <div class="map-wrap">
+        <div id="fallback-banner" class="fallback-banner">
+          Google Maps reported an error. In production, the parent storefront can hide this
+          iframe and mount its OpenStreetMap fallback here.
+        </div>
+        <iframe
+          id="kerala-map-frame"
+          src="/?embed=true"
+          title="Kerala Atlas Embedded Map"
+          allow="geolocation"
+        ></iframe>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        const frame = document.getElementById('kerala-map-frame');
+        const statusEl = document.getElementById('status');
+        const logEl = document.getElementById('event-log');
+        const fallbackBanner = document.getElementById('fallback-banner');
+
+        const mapOrigin = window.location.origin;
+        let riderStep = 0;
+
+        function appendLog(direction, payload) {
+          const time = new Date().toLocaleTimeString();
+          const line = '[' + time + '] ' + direction + ' ' + JSON.stringify(payload) + '\n';
+          logEl.textContent = line + logEl.textContent;
+        }
+
+        function sendCommand(type, payload) {
+          const msg = { type: type, payload: payload || {} };
+          frame.contentWindow.postMessage(msg, mapOrigin);
+          appendLog('SEND →', msg);
+        }
+
+        window.addEventListener('message', function (event) {
+          if (event.origin !== mapOrigin) return;
+          if (!event.data || event.data.source !== 'kerala-atlas-map') return;
+
+          appendLog('RECV ←', event.data);
+          statusEl.textContent = 'Last event: ' + event.data.type;
+
+          if (event.data.type === 'MAP_READY') {
+            fallbackBanner.classList.remove('visible');
+          }
+
+          if (event.data.type === 'AUTH_ERROR' || event.data.type === 'MAP_ERROR') {
+            if (event.data.payload && event.data.payload.recommendedFallback === 'openstreetmap') {
+              fallbackBanner.classList.add('visible');
+            }
+          }
+        });
+
+        document.getElementById('btn-restaurant').addEventListener('click', function () {
+          sendCommand('SET_RESTAURANT', {
+            lat: 9.9816,
+            lng: 76.2999,
+            label: 'Al Arabia Mandhi',
+            address: 'Ernakulam, Kerala',
+          });
+        });
+
+        document.getElementById('btn-customer').addEventListener('click', function () {
+          sendCommand('SET_CUSTOMER', {
+            lat: 9.9675,
+            lng: 76.3185,
+            label: 'Customer Doorstep',
+            draggable: true,
+          });
+        });
+
+        document.getElementById('btn-rider-1').addEventListener('click', function () {
+          sendCommand('UPDATE_RIDER', {
+            id: 'r1',
+            lat: 9.9762,
+            lng: 76.3065,
+            label: 'Rider Arun',
+            heading: 120,
+            status: 'en_route',
+          });
+        });
+
+        document.getElementById('btn-rider-2').addEventListener('click', function () {
+          sendCommand('UPDATE_RIDER', {
+            id: 'r2',
+            lat: 9.9912,
+            lng: 76.2881,
+            label: 'Rider Niyas',
+            heading: 45,
+            status: 'picking_up',
+          });
+        });
+
+        document.getElementById('btn-rider-move').addEventListener('click', function () {
+          riderStep += 1;
+          sendCommand('UPDATE_RIDER', {
+            id: 'r1',
+            lat: 9.9762 - riderStep * 0.0018,
+            lng: 76.3065 + riderStep * 0.0022,
+            label: 'Rider Arun',
+            heading: 135,
+            status: 'en_route',
+          });
+        });
+
+        document.getElementById('btn-remove-r2').addEventListener('click', function () {
+          sendCommand('REMOVE_RIDER', { id: 'r2' });
+        });
+
+        document.getElementById('btn-route').addEventListener('click', function () {
+          sendCommand('DRAW_ROUTE', {
+            id: 'order-101',
+            color: '#0F5C4D',
+            strokeWeight: 5,
+            fitBounds: true,
+            path: [
+              { lat: 9.9816, lng: 76.2999 },
+              { lat: 9.9781, lng: 76.3042 },
+              { lat: 9.9742, lng: 76.3095 },
+              { lat: 9.9708, lng: 76.3141 },
+              { lat: 9.9675, lng: 76.3185 },
+            ],
+          });
+        });
+
+        document.getElementById('btn-clear-route').addEventListener('click', function () {
+          sendCommand('CLEAR_ROUTE', {});
+        });
+
+        document.getElementById('btn-radius').addEventListener('click', function () {
+          sendCommand('SET_RADIUS', {
+            lat: 9.9816,
+            lng: 76.2999,
+            radiusMeters: 5000,
+            color: '#0F5C4D',
+            fillOpacity: 0.12,
+          });
+        });
+
+        document.getElementById('btn-radius-off').addEventListener('click', function () {
+          sendCommand('SET_RADIUS', { radiusMeters: 0 });
+        });
+
+        document.getElementById('btn-picker-on').addEventListener('click', function () {
+          sendCommand('ENABLE_LOCATION_PICKER', {
+            enabled: true,
+            draggable: true,
+            emitOnTap: true,
+          });
+        });
+
+        document.getElementById('btn-picker-off').addEventListener('click', function () {
+          sendCommand('ENABLE_LOCATION_PICKER', {
+            enabled: false,
+            draggable: true,
+            emitOnTap: false,
+          });
+        });
+
+        document.getElementById('btn-center').addEventListener('click', function () {
+          sendCommand('SET_CENTER', { lat: 9.9816, lng: 76.2999, zoom: 13 });
+        });
+
+        document.getElementById('btn-zoom').addEventListener('click', function () {
+          sendCommand('SET_ZOOM', { zoom: 14 });
+        });
+
+        document.getElementById('btn-fit').addEventListener('click', function () {
+          sendCommand('FIT_BOUNDS', { padding: 48 });
+        });
+
+        document.getElementById('btn-invalid').addEventListener('click', function () {
+          sendCommand('DRAW_ROUTE', { path: [{ lat: 9.98, lng: 76.29 }] });
+        });
+      })();
+    </script>
+  </body>
+</html>

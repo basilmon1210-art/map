@@ -1,0 +1,5 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self "https://al-arabia-store.pages.dev")
+  Content-Security-Policy: frame-ancestors 'self' https://al-arabia-store.pages.dev;

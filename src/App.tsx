@@ -13,6 +13,7 @@ import {
   type PickMode,
 } from './components/KeralaMap';
 import { ControlSidebar, type SidebarTab } from './components/ControlSidebar';
+import { EmbeddedRestaurantMap } from './components/EmbeddedRestaurantMap';
 
 const STORAGE_KEY_MARKERS = 'kerala_atlas_custom_markers_v1';
 const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? '';
@@ -39,7 +40,7 @@ function loadSavedMarkers(): CustomMarkerItem[] {
   }
 }
 
-export default function App() {
+function StandaloneKeralaAtlas() {
   const [quotaExceeded, setQuotaExceeded] = useState(false);
 
   const [mapView, setMapView] = useState<MapViewMode>('roadmap');
@@ -183,6 +184,7 @@ export default function App() {
     setDestinationLabel('');
     setRouteInfo(null);
     setRouteError(null);
+    setRouteRequestId(0);
     setPickMode('none');
   }, []);
 
@@ -417,4 +419,17 @@ export default function App() {
       </main>
     </div>
   );
+}
+
+export default function App() {
+  const isEmbedMode = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('embed') === 'true';
+  }, []);
+
+  if (isEmbedMode) {
+    return <EmbeddedRestaurantMap apiKey={MAPS_API_KEY} />;
+  }
+
+  return <StandaloneKeralaAtlas />;
 }

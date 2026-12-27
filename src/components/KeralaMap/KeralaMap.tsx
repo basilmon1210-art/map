@@ -552,6 +552,7 @@ function KeralaMapCanvas(props: Omit<KeralaMapProps, 'apiKey'>) {
     >
       <GoogleMap
         mapId={mapId}
+        reuseMaps
         defaultCenter={KERALA_CENTER}
         defaultZoom={KERALA_DEFAULT_ZOOM}
         mapTypeId={mapView}

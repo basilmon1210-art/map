@@ -72,13 +72,21 @@ export function RouteRenderer({
       polylinesRef.current = [];
     };
 
-    if (originLat === null || originLng === null || destLat === null || destLng === null) {
+    if (
+      routeRequestId <= 0 ||
+      originLat === null ||
+      originLng === null ||
+      destLat === null ||
+      destLng === null
+    ) {
       clearPolylines();
       lastFetchedKeyRef.current = null;
       inFlightRef.current = null;
       onRouteLoadingRef.current?.(false);
       onRouteErrorRef.current?.(null);
-      onRouteComputedRef.current?.(null);
+      if (originLat === null || originLng === null || destLat === null || destLng === null) {
+        onRouteComputedRef.current?.(null);
+      }
       return;
     }
 
