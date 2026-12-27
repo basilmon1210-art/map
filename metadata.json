@@ -1,0 +1,6 @@
+{
+  "name": "Kerala Atlas",
+  "description": "Interactive Google Maps integration covering all 14 districts of Kerala with driving directions, live GPS tracking, custom markers, and road or satellite views.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

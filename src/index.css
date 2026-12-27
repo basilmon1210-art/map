@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-atlas-bg: #f6f8f7;
+  --color-atlas-surface: #ffffff;
+  --color-atlas-border: #e2e8e5;
+  --color-atlas-ink: #14211d;
+  --color-atlas-muted: #52635d;
+  --color-atlas-accent: #0f5c4d;
+  --color-atlas-accent-hover: #0b463b;
+  --color-atlas-accent-soft: #e6f2ef;
+  --color-atlas-dest: #c2410c;
+  --color-atlas-gps: #2563eb;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-atlas-bg);
+    color: var(--color-atlas-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+}
+
+.gm-style-iw-c {
+  border-radius: 10px !important;
+  padding: 12px !important;
+  box-shadow: 0 8px 24px rgba(20, 33, 29, 0.14) !important;
+  border: 1px solid #e2e8e5 !important;
+}
+
+.gm-style-iw-d {
+  overflow: auto !important;
+}
