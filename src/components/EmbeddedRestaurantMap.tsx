@@ -28,6 +28,16 @@ import {
   postEmbedEvent,
 } from '../utils/embedMessaging';
 
+// Restaurant retains its own accessible controls, interactive, clustered markers
+// and local road overlays. Keep the original embed contract for other consumers.
+const restaurantOverlay = new URLSearchParams(window.location.search).get('overlay') === 'restaurant';
+const nightStyles: google.maps.MapTypeStyle[] = [
+  { elementType: 'geometry', stylers: [{ color: '#202b33' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#e6e4df' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#202b33' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#50555b' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#223846' }] },
+];
 const DEFAULT_MAP_ID = 'DEMO_MAP_ID';
 
 interface EmbeddedRestaurantMapProps {
@@ -93,6 +103,10 @@ function EmbedMapOverlays({
   useEffect(() => {
     if (!map || !cameraCommand || cameraCommand.id === lastCameraIdRef.current) return;
     lastCameraIdRef.current = cameraCommand.id;
+    if (restaurantOverlay && cameraCommand.center) {
+      map.moveCamera({ center: cameraCommand.center, zoom: cameraCommand.zoom });
+      return;
+    }
     if (cameraCommand.center) {
       map.panTo(cameraCommand.center);
     }
@@ -338,6 +352,7 @@ function EmbeddedMapInner({
   terminalError: TerminalErrorState | null;
 }) {
   const status = useApiLoadingStatus();
+  const [standard, setStandard] = useState(false);
   const [restaurant, setRestaurant] = useState<RestaurantMarkerState | null>(null);
   const [customer, setCustomer] = useState<CustomerMarkerState | null>(null);
   const [riders, setRiders] = useState<Record<string, RiderMarkerState>>({});
@@ -428,6 +443,9 @@ function EmbeddedMapInner({
       const { command } = parsed;
       switch (command.type) {
         case 'SET_CENTER': {
+          if (restaurantOverlay && typeof event.data?.payload?.standard === 'boolean') {
+            setStandard(event.data.payload.standard);
+          }
           cmdSeqRef.current += 1;
           setCameraCommand({
             id: cmdSeqRef.current,
@@ -689,6 +707,7 @@ function EmbeddedMapInner({
   const handleMapReady = useCallback(() => {
     emitEvent('MAP_READY', {
       provider: 'google',
+      overlay: restaurantOverlay ? 'restaurant' : 'atlas',
       version: '1.0.0',
     });
   }, [emitEvent]);
@@ -708,13 +727,16 @@ function EmbeddedMapInner({
   return (
     <div className={`relative h-screen w-screen overflow-hidden ${pickerEnabled ? 'cursor-crosshair' : ''}`}>
       <GoogleMap
-        mapId={mapId}
+        mapId={restaurantOverlay ? undefined : mapId}
+        styles={restaurantOverlay ? (standard ? [] : nightStyles) : undefined}
         reuseMaps
         defaultCenter={KERALA_CENTER}
         defaultZoom={11}
-        gestureHandling="greedy"
+        gestureHandling={restaurantOverlay ? 'none' : 'greedy'}
+        isFractionalZoomEnabled={restaurantOverlay ? true : undefined}
+        keyboardShortcuts={!restaurantOverlay}
         disableDefaultUI
-        clickableIcons={!pickerEnabled}
+        clickableIcons={!restaurantOverlay && !pickerEnabled}
         onClick={handleMapClick}
         internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
         className="h-full w-full"
@@ -731,7 +753,7 @@ function EmbeddedMapInner({
           onReady={handleMapReady}
         />
 
-        {restaurant && (
+        {!restaurantOverlay && restaurant && (
           <AdvancedMarker position={restaurant.position} title={restaurant.label} zIndex={50}>
             <div className="flex flex-col items-center">
               <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-[#0F5C4D] text-white shadow-md">
@@ -744,7 +766,7 @@ function EmbeddedMapInner({
           </AdvancedMarker>
         )}
 
-        {customer && (
+        {!restaurantOverlay && customer && (
           <AdvancedMarker
             position={customer.position}
             title={customer.label}
@@ -763,7 +785,7 @@ function EmbeddedMapInner({
           </AdvancedMarker>
         )}
 
-        {Object.values(riders).map((rider) => (
+        {!restaurantOverlay && Object.values(riders).map((rider) => (
           <AdvancedMarker
             key={rider.id}
             position={rider.position}
@@ -794,11 +816,11 @@ function EmbeddedMapInner({
           </AdvancedMarker>
         )}
 
-        <EmbedZoomControls
+        {!restaurantOverlay && <EmbedZoomControls
           gpsActive={gpsActive}
           gpsPending={gpsPending}
           onToggleGps={handleToggleGps}
-        />
+        />}
       </GoogleMap>
 
       {pickerEnabled && (

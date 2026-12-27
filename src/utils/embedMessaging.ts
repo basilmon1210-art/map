@@ -150,7 +150,7 @@ export function parseEmbedCommand(data: unknown): ParseCommandResult | null {
       }
       const zoomRaw = toFiniteNumber(body.zoom);
       const zoom =
-        zoomRaw !== null ? Math.min(21, Math.max(1, Math.round(zoomRaw))) : undefined;
+        zoomRaw !== null ? Math.min(21, Math.max(1, zoomRaw)) : undefined;
       return { ok: true, command: { type: 'SET_CENTER', payload: { ...coords, zoom } } };
     }
 

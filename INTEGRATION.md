@@ -205,3 +205,9 @@ Run the app and open `/integration-test.html` to interactively test every comman
 npm run dev
 # Visit http://localhost:3000/integration-test.html
 ```
+
+## Al Arabia management deployment
+
+The dedicated Cloudflare Pages project is al-arabia-kerala-atlas. Build this branch using VITE_RESTAURANT_ONLY=true and serve dist. The management parent sends an origin-only referrer and embeds /?embed=true&overlay=restaurant. That mode leaves the existing Leaflet controls and interactive markers visible above the synchronized map. It acknowledges overlay support in MAP_READY. A direct visit to the dedicated deployment displays instructions without initializing Maps. Ordinary builds still support the standalone explorer.
+
+Keep VITE_GOOGLE_MAPS_API_KEY unset until a browser key is approved for Maps JavaScript API only and the exact https://al-arabia-kerala-atlas.pages.dev/* referrer. Vite embeds the browser key in the output. Never use a server key. Rebuild and redeploy for key changes. The first staging deployment deliberately omits a key to exercise the AUTH_ERROR fallback.

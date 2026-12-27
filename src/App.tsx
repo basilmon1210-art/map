@@ -427,6 +427,14 @@ export default function App() {
     return new URLSearchParams(window.location.search).get('embed') === 'true';
   }, []);
 
+  // A dedicated restaurant build must never initialize the standalone map.
+  if (import.meta.env.VITE_RESTAURANT_ONLY === 'true') {
+    const parent = 'https://al-arabia-store.pages.dev';
+    if (!isEmbedMode || window.parent === window || document.referrer !== parent + '/' ||
+        new URLSearchParams(window.location.search).get('overlay') !== 'restaurant') {
+      return <p>Open Live Map from the Al Arabia Mandhi management website.</p>;
+    }
+  }
   if (isEmbedMode) {
     return <EmbeddedRestaurantMap apiKey={MAPS_API_KEY} />;
   }
